@@ -1,6 +1,6 @@
 {
   "name": "dtek-monitor",
-  "version": "2.1.0",
+  "version": "3.1.3",
   "description": "DTEK power outages monitor",
   "type": "module",
   "main": "src/monitor.js",
@@ -9,7 +9,7 @@
     "watch": "node --env-file=.env --watch ./src/monitor.js"
   },
   "dependencies": {
-    "playwright": "^1.55.0"
+    "playwright": "^1.65.1"
   },
   "engines": {
     "node": ">=22.15.1"

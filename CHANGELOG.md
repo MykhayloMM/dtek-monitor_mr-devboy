@@ -1,5 +1,60 @@
 # Changelog
 
+## [3.1.3](https://github.com/mr-devboy/dtek-monitor/compare/v3.1.2...v3.1.3) (2026-11-24)
+
+
+### Continuous Integration
+
+* stop creating deployments on monitor runs ([a7d17cb](https://github.com/mr-devboy/dtek-monitor/commit/a7d17cb81e660266656983916d27e3f917b4fed8))
+
+## [3.1.2](https://github.com/mr-devboy/dtek-monitor/compare/v3.1.1...v3.1.2) (2026-11-15)
+
+
+### Bug Fixes
+
+* bump playwright for ubuntu 26.04 runner support ([9da41f0](https://github.com/mr-devboy/dtek-monitor/commit/9da41f029e2be6ff61f37262d92d4fe69f92e83c))
+
+## [3.1.1](https://github.com/mr-devboy/dtek-monitor/compare/v3.1.0...v3.1.1) (2026-11-13)
+
+
+### Continuous Integration
+
+* cache Playwright browsers ([b230895](https://github.com/mr-devboy/dtek-monitor/commit/b2308959febcd58a84fedb9d39581be7a74cc40a))
+
+## [3.1.0](https://github.com/mr-devboy/dtek-monitor/compare/v3.0.0...v3.1.0) (2026-11-13)
+
+
+### Features
+
+* support multiple addresses via TARGETS variable ([6fe1ec1](https://github.com/mr-devboy/dtek-monitor/commit/6fe1ec14ee231c5f1e00696bca0b20c2b54fa84c))
+
+## [3.0.0](https://github.com/mr-devboy/dtek-monitor/compare/v2.1.2...v3.0.0) (2026-11-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* the bot sends a message when an unscheduled outage disappears from the DTEK site and keeps the last outage in the saved state across days. The first run after the update may report the end of an outage that finished earlier if artifacts/last-message.json still holds it.
+
+### Features
+
+* mark outage as unscheduled in the message title ([6bea089](https://github.com/mr-devboy/dtek-monitor/commit/6bea0897cd21c6a0dd5ea5c9b16a6ea437166cff))
+* notify when unscheduled outage ends ([1de32a1](https://github.com/mr-devboy/dtek-monitor/commit/1de32a1105342a7950e13e8e94c5b5846ec23e14))
+* show unscheduled outage in chat title ([6af5f55](https://github.com/mr-devboy/dtek-monitor/commit/6af5f55e3ca182bf0f8edad4033ad93af4eb4af5))
+
+## [2.1.2](https://github.com/mr-devboy/dtek-monitor/compare/v2.1.1...v2.1.2) (2026-11-02)
+
+
+### Bug Fixes
+
+* keep last message on network errors to edit instead of sending new one ([1c45932](https://github.com/mr-devboy/dtek-monitor/commit/1c45932a07627bdb6deead1aad4eec5d2fc7e772))
+
+## [2.1.1](https://github.com/mr-devboy/dtek-monitor/compare/v2.1.0...v2.1.1) (2026-10-19)
+
+
+### Documentation
+
+* clarify that CITY and STREET must match DTEK form exactly ([a0a2408](https://github.com/mr-devboy/dtek-monitor/commit/a0a24086f899db8d715697516f7cfc1822dfbd65)), closes [#14](https://github.com/mr-devboy/dtek-monitor/issues/14)
+
 ## [2.1.0](https://github.com/mr-devboy/dtek-monitor/compare/v2.0.0...v2.1.0) (2026-10-05)
 
 

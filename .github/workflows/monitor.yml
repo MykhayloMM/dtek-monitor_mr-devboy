@@ -17,8 +17,17 @@ permissions:
 
 jobs:
   monitor:
+    name: monitor${{ matrix.target && format(' ({0})', matrix.target) || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        target: ${{ fromJSON(vars.TARGETS || '[""]') }}
+    environment:
+      name: ${{ matrix.target }}
+      deployment: false
 
     steps:
       - name: Checkout code
@@ -41,6 +50,12 @@ jobs:
           node-version-file: ".nvmrc"
           cache: npm
 
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
       - name: Install dependencies
         run: |
           npm ci
@@ -48,12 +63,14 @@ jobs:
 
       - name: Run monitoring script
         env:
+          TARGET: ${{ matrix.target }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           REGION: ${{ secrets.REGION }}
           CITY: ${{ secrets.CITY }}
           STREET: ${{ secrets.STREET }}
           HOUSE: ${{ secrets.HOUSE }}
+          TELEGRAM_UPDATE_CHAT_TITLE: ${{ vars.TELEGRAM_UPDATE_CHAT_TITLE }}
         run: node ./src/monitor.js
 
       - name: Commit updated artifacts

@@ -1,12 +1,18 @@
 import { chromium } from "playwright"
 
 import {
+  TELEGRAM_API,
   TELEGRAM_BOT_TOKEN,
   TELEGRAM_CHAT_ID,
+  TELEGRAM_UPDATE_CHAT_TITLE,
+  OUTAGE_ICON,
+  TITLE_TEXT_START,
   REGION,
   CITY,
   STREET,
   HOUSE,
+  TARGET,
+  ADDRESS,
   SHUTDOWNS_PAGE,
   RETRIES_MAX_COUNT,
   RETRIES_TIMEOUT,
@@ -121,12 +127,8 @@ function checkIsScheduled(info) {
   return isScheduled
 }
 
-function generateMessage(info) {
-  console.log("🌀 Generating message...")
-
+function generateOutageText(info) {
   const { sub_type, start_date, end_date } = info?.data?.[HOUSE] || {}
-  const { updateTimestamp } = info || {}
-  const update = updateTimestamp?.split(" ").reverse().join(" ")
 
   const reason = capitalize(sub_type)
   const begin = start_date.split(" ")[0]
@@ -138,15 +140,59 @@ function generateMessage(info) {
     `⚠️ <i>${reason}.</i>`,
   ].join("\n")
 
+  return outageText
+}
+
+function generateMessage(info, isOutage) {
+  console.log("🌀 Generating message...")
+
+  const { updateTimestamp } = info || {}
+  const update = updateTimestamp?.split(" ").reverse().join(" ")
+
+  const title = isOutage
+    ? "⚡️ <b>Зафіксовано позапланове відключення:</b>"
+    : "⚡️ <b>Позапланове відключення завершено</b>"
+  const outageText = isOutage ? generateOutageText(info) : undefined
+
   const text = [
-    "⚡️ <b>Зафіксовано відключення:</b>",
+    title,
+    TARGET ? `📍 ${ADDRESS}` : undefined,
     outageText,
     "",
     `📢 <i>${update}</i>`,
     `🤖 <i>${getCurrentTime()}</i>`,
-  ].join("\n")
+  ]
+    .filter((line) => line !== undefined)
+    .join("\n")
 
   return { text, outageText }
+}
+
+async function updateChatTitle(isOutage) {
+  if (!TELEGRAM_UPDATE_CHAT_TITLE || TARGET) return
+
+  try {
+    const chat = await fetch(
+      `${TELEGRAM_API}/getChat?chat_id=${TELEGRAM_CHAT_ID}`
+    )
+    const { result } = await chat.json()
+    if (!result?.title) return
+
+    const title = result.title.replace(`${OUTAGE_ICON} `, "")
+    const newTitle = isOutage
+      ? title.replace(TITLE_TEXT_START, `${OUTAGE_ICON} `)
+      : title
+
+    if (newTitle === result.title) return
+
+    await fetch(`${TELEGRAM_API}/setChatTitle`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, title: newTitle }),
+    })
+  } catch (error) {
+    console.error(`❌ Updating chat title failed: ${error.message}.`)
+  }
 }
 
 async function sendNotification({ text, outageText }) {
@@ -162,9 +208,7 @@ async function sendNotification({ text, outageText }) {
 
   try {
     const response = await fetch(
-      `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/${
-        isEdit ? "editMessageText" : "sendMessage"
-      }`,
+      `${TELEGRAM_API}/${isEdit ? "editMessageText" : "sendMessage"}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -198,7 +242,10 @@ async function sendNotification({ text, outageText }) {
     return
   } catch (error) {
     console.error(`❌ Sending notification failed: ${error.message}.`)
-    deleteLastMessage()
+
+    const isMessageLost =
+      /message to edit not found|message can't be edited/i.test(error.message)
+    if (isMessageLost) deleteLastMessage()
   }
 
   if (sendNotificationRetries < RETRIES_MAX_COUNT) {
@@ -215,13 +262,12 @@ async function sendNotification({ text, outageText }) {
 
 async function run() {
   const info = await getInfo()
-  const isOutage = checkIsOutage(info)
+  const isOutage = checkIsOutage(info) && !checkIsScheduled(info)
 
-  if (!isOutage) return
+  await updateChatTitle(isOutage)
 
-  const isScheduled = checkIsScheduled(info)
-  if (isOutage && !isScheduled) {
-    const message = generateMessage(info)
+  if (isOutage || loadLastMessage()?.outageText) {
+    const message = generateMessage(info, isOutage)
     await sendNotification(message)
   }
 }
